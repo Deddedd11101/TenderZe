@@ -10,18 +10,11 @@ export async function registerRoutes(
 ): Promise<Server> {
   // --- Tenders ---
   app.get(api.tenders.list.path, async (req, res) => {
-    const data = await storage.getTenders();
+    const includeArchived = req.query.archived === 'true';
+    const data = await storage.getTenders(includeArchived);
     res.json(data);
   });
   
-  app.get(api.tenders.get.path, async (req, res) => {
-    const tender = await storage.getTender(Number(req.params.id));
-    if (!tender) {
-      return res.status(404).json({ message: "Not found" });
-    }
-    res.json(tender);
-  });
-
   app.post(api.tenders.create.path, async (req, res) => {
     try {
       const input = api.tenders.create.input.extend({
@@ -57,6 +50,15 @@ export async function registerRoutes(
   app.delete(api.tenders.delete.path, async (req, res) => {
     await storage.deleteTender(Number(req.params.id));
     res.status(204).end();
+  });
+
+  app.post(api.tenders.archive.path, async (req, res) => {
+    try {
+      const tender = await storage.archiveTender(Number(req.params.id));
+      res.json(tender);
+    } catch (err) {
+      res.status(404).json({ message: "Tender not found" });
+    }
   });
 
   // --- Columns ---
@@ -98,17 +100,17 @@ export async function registerRoutes(
     res.status(204).end();
   });
 
-  // --- Customers ---
-  app.get(api.customers.list.path, async (req, res) => {
-    const data = await storage.getCustomers();
+  // --- Integrators ---
+  app.get(api.integrators.list.path, async (req, res) => {
+    const data = await storage.getIntegrators();
     res.json(data);
   });
 
-  app.post(api.customers.create.path, async (req, res) => {
+  app.post(api.integrators.create.path, async (req, res) => {
     try {
-      const input = api.customers.create.input.parse(req.body);
-      const cust = await storage.createCustomer(input);
-      res.status(201).json(cust);
+      const input = api.integrators.create.input.parse(req.body);
+      const item = await storage.createIntegrator(input);
+      res.status(201).json(item);
     } catch (err) {
       if (err instanceof z.ZodError) {
         res.status(400).json({ message: err.errors[0].message });
@@ -118,11 +120,11 @@ export async function registerRoutes(
     }
   });
 
-  app.put(api.customers.update.path, async (req, res) => {
+  app.put(api.integrators.update.path, async (req, res) => {
     try {
-      const input = api.customers.update.input.parse(req.body);
-      const cust = await storage.updateCustomer(Number(req.params.id), input);
-      res.json(cust);
+      const input = api.integrators.update.input.parse(req.body);
+      const item = await storage.updateIntegrator(Number(req.params.id), input);
+      res.json(item);
     } catch (err) {
       if (err instanceof z.ZodError) {
         res.status(400).json({ message: err.errors[0].message });
@@ -132,69 +134,15 @@ export async function registerRoutes(
     }
   });
 
-  app.delete(api.customers.delete.path, async (req, res) => {
-    await storage.deleteCustomer(Number(req.params.id));
+  app.delete(api.integrators.delete.path, async (req, res) => {
+    await storage.deleteIntegrator(Number(req.params.id));
     res.status(204).end();
   });
 
-  // --- SEEDING ---
-  async function seedDatabase() {
-    try {
-      const existing = await storage.getColumns();
-      if (existing.length === 0) {
-        const cols = ["Новые", "В работе", "Отложенные", "Архив"];
-        let colIds = [];
-        for (let i = 0; i < cols.length; i++) {
-          const c = await storage.createColumn({ title: cols[i], order: i });
-          colIds.push(c.id);
-        }
-        
-        const c1 = await storage.createCustomer({ name: "ООО 'Ромашка'" });
-        const c2 = await storage.createCustomer({ name: "ПАО 'Газпром'" });
-
-        const nextWeek = new Date();
-        nextWeek.setDate(nextWeek.getDate() + 8);
-        
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-
-        await storage.createTender({
-          title: "Поставка канцелярии",
-          customerId: c1.id,
-          columnId: colIds[0],
-          order: 0,
-          dueDate: nextWeek,
-          description: "Нужно много ручек и бумаги",
-        });
-
-        await storage.createTender({
-          title: "Разработка сайта",
-          customerId: c2.id,
-          columnId: colIds[1],
-          order: 0,
-          dueDate: tomorrow,
-          description: "Корпоративный портал",
-        });
-
-        await storage.createTender({
-          title: "Закупка ПО",
-          customerId: c1.id,
-          columnId: colIds[2],
-          order: 0,
-          dueDate: yesterday,
-          description: "Лицензии на антивирус",
-        });
-      }
-    } catch (e) {
-      console.error("Failed to seed database:", e);
-    }
-  }
-
-  // Run seeding asynchronously
-  seedDatabase();
+  // Auto-archive task
+  setInterval(() => {
+    storage.autoArchiveExpired();
+  }, 1000 * 60 * 60); // Every hour
 
   return httpServer;
 }

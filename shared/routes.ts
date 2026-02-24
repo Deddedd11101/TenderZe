@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertTenderSchema, insertCustomerSchema, insertColumnSchema, tenders, customers, columns } from './schema';
+import { insertTenderSchema, insertIntegratorSchema, insertColumnSchema, tenders, integrators, columns } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -21,14 +21,6 @@ export const api = {
       path: '/api/tenders' as const,
       responses: {
         200: z.array(z.custom<typeof tenders.$inferSelect>()),
-      },
-    },
-    get: {
-      method: 'GET' as const,
-      path: '/api/tenders/:id' as const,
-      responses: {
-        200: z.custom<typeof tenders.$inferSelect>(),
-        404: errorSchemas.notFound,
       },
     },
     create: {
@@ -58,6 +50,14 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    archive: {
+      method: 'POST' as const,
+      path: '/api/tenders/:id/archive' as const,
+      responses: {
+        200: z.custom<typeof tenders.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    }
   },
   columns: {
     list: {
@@ -95,36 +95,36 @@ export const api = {
       },
     },
   },
-  customers: {
+  integrators: {
     list: {
       method: 'GET' as const,
-      path: '/api/customers' as const,
+      path: '/api/integrators' as const,
       responses: {
-        200: z.array(z.custom<typeof customers.$inferSelect>()),
+        200: z.array(z.custom<typeof integrators.$inferSelect>()),
       },
     },
     create: {
       method: 'POST' as const,
-      path: '/api/customers' as const,
-      input: insertCustomerSchema,
+      path: '/api/integrators' as const,
+      input: insertIntegratorSchema,
       responses: {
-        201: z.custom<typeof customers.$inferSelect>(),
+        201: z.custom<typeof integrators.$inferSelect>(),
         400: errorSchemas.validation,
       },
     },
     update: {
       method: 'PUT' as const,
-      path: '/api/customers/:id' as const,
-      input: insertCustomerSchema.partial(),
+      path: '/api/integrators/:id' as const,
+      input: insertIntegratorSchema.partial(),
       responses: {
-        200: z.custom<typeof customers.$inferSelect>(),
+        200: z.custom<typeof integrators.$inferSelect>(),
         400: errorSchemas.validation,
         404: errorSchemas.notFound,
       },
     },
     delete: {
       method: 'DELETE' as const,
-      path: '/api/customers/:id' as const,
+      path: '/api/integrators/:id' as const,
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,
@@ -144,7 +144,3 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
   }
   return url;
 }
-
-export type TenderResponse = z.infer<typeof api.tenders.create.responses[201]>;
-export type ColumnResponse = z.infer<typeof api.columns.create.responses[201]>;
-export type CustomerResponse = z.infer<typeof api.customers.create.responses[201]>;

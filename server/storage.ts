@@ -1,14 +1,14 @@
 import { db } from "./db";
 import {
-  tenders, customers, columns,
+  tenders, integrators, columns,
   type Tender, type InsertTender,
-  type Customer, type InsertCustomer,
+  type Integrator, type InsertIntegrator,
   type Column, type InsertColumn,
   type UpdateTenderRequest,
   type UpdateColumnRequest,
-  type UpdateCustomerRequest
+  type UpdateIntegratorRequest
 } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, or, lt } from "drizzle-orm";
 
 export interface IStorage {
   // Columns
@@ -17,18 +17,20 @@ export interface IStorage {
   updateColumn(id: number, column: UpdateColumnRequest): Promise<Column>;
   deleteColumn(id: number): Promise<void>;
 
-  // Customers
-  getCustomers(): Promise<Customer[]>;
-  createCustomer(customer: InsertCustomer): Promise<Customer>;
-  updateCustomer(id: number, customer: UpdateCustomerRequest): Promise<Customer>;
-  deleteCustomer(id: number): Promise<void>;
+  // Integrators
+  getIntegrators(): Promise<Integrator[]>;
+  createIntegrator(integrator: InsertIntegrator): Promise<Integrator>;
+  updateIntegrator(id: number, integrator: UpdateIntegratorRequest): Promise<Integrator>;
+  deleteIntegrator(id: number): Promise<void>;
 
   // Tenders
-  getTenders(): Promise<Tender[]>;
+  getTenders(includeArchived?: boolean): Promise<Tender[]>;
   getTender(id: number): Promise<Tender | undefined>;
   createTender(tender: InsertTender): Promise<Tender>;
   updateTender(id: number, tender: UpdateTenderRequest): Promise<Tender>;
   deleteTender(id: number): Promise<void>;
+  archiveTender(id: number): Promise<Tender>;
+  autoArchiveExpired(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -48,25 +50,28 @@ export class DatabaseStorage implements IStorage {
     await db.delete(columns).where(eq(columns.id, id));
   }
 
-  // Customers
-  async getCustomers(): Promise<Customer[]> {
-    return await db.select().from(customers);
+  // Integrators
+  async getIntegrators(): Promise<Integrator[]> {
+    return await db.select().from(integrators);
   }
-  async createCustomer(customer: InsertCustomer): Promise<Customer> {
-    const [created] = await db.insert(customers).values(customer).returning();
+  async createIntegrator(integrator: InsertIntegrator): Promise<Integrator> {
+    const [created] = await db.insert(integrators).values(integrator).returning();
     return created;
   }
-  async updateCustomer(id: number, updates: UpdateCustomerRequest): Promise<Customer> {
-    const [updated] = await db.update(customers).set(updates).where(eq(customers.id, id)).returning();
+  async updateIntegrator(id: number, updates: UpdateIntegratorRequest): Promise<Integrator> {
+    const [updated] = await db.update(integrators).set(updates).where(eq(integrators.id, id)).returning();
     return updated;
   }
-  async deleteCustomer(id: number): Promise<void> {
-    await db.delete(customers).where(eq(customers.id, id));
+  async deleteIntegrator(id: number): Promise<void> {
+    await db.delete(integrators).where(eq(integrators.id, id));
   }
 
   // Tenders
-  async getTenders(): Promise<Tender[]> {
-    return await db.select().from(tenders);
+  async getTenders(includeArchived = false): Promise<Tender[]> {
+    if (includeArchived) {
+      return await db.select().from(tenders);
+    }
+    return await db.select().from(tenders).where(eq(tenders.isArchived, false));
   }
   async getTender(id: number): Promise<Tender | undefined> {
     const [tender] = await db.select().from(tenders).where(eq(tenders.id, id));
@@ -82,6 +87,14 @@ export class DatabaseStorage implements IStorage {
   }
   async deleteTender(id: number): Promise<void> {
     await db.delete(tenders).where(eq(tenders.id, id));
+  }
+  async archiveTender(id: number): Promise<Tender> {
+    const [updated] = await db.update(tenders).set({ isArchived: true }).where(eq(tenders.id, id)).returning();
+    return updated;
+  }
+  async autoArchiveExpired(): Promise<void> {
+    const now = new Date();
+    await db.update(tenders).set({ isArchived: true }).where(lt(tenders.dueDate, now));
   }
 }
 

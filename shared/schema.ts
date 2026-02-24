@@ -1,10 +1,17 @@
-import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const customers = pgTable("customers", {
+export const integrators = pgTable("integrators", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull(),
+  company: text("company").notNull(),
+  emailContact: boolean("email_contact").default(false).notNull(),
+  callContact: boolean("call_contact").default(false).notNull(),
+  meetContact: boolean("meet_contact").default(false).notNull(),
+  communication: text("communication"),
+  projects: text("projects"),
+  clients: text("clients"),
+  experience: text("experience"),
 });
 
 export const columns = pgTable("columns", {
@@ -16,32 +23,31 @@ export const columns = pgTable("columns", {
 export const tenders = pgTable("tenders", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
-  customerId: integer("customer_id").references(() => customers.id),
+  companyName: text("company_name"), // Replaced customerId with direct name for simplicity as requested "remove customers"
   dueDate: timestamp("due_date").notNull(),
   description: text("description"),
   columnId: integer("column_id").notNull().references(() => columns.id),
   order: integer("order").notNull(),
+  // New fields
+  sourceUrl: text("source_url"),
+  etpName: text("etp_name"),
+  tenderType: text("tender_type"),
+  cost: text("cost"),
+  paymentTerms: text("payment_terms"),
+  requirements: text("requirements"),
+  comment: text("comment"),
+  isArchived: boolean("is_archived").default(false).notNull(),
 });
 
-export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true });
+export const insertIntegratorSchema = createInsertSchema(integrators).omit({ id: true });
 export const insertColumnSchema = createInsertSchema(columns).omit({ id: true });
 export const insertTenderSchema = createInsertSchema(tenders).omit({ id: true });
 
-export type Customer = typeof customers.$inferSelect;
-export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type Integrator = typeof integrators.$inferSelect;
+export type InsertIntegrator = z.infer<typeof insertIntegratorSchema>;
 
 export type Column = typeof columns.$inferSelect;
 export type InsertColumn = z.infer<typeof insertColumnSchema>;
 
 export type Tender = typeof tenders.$inferSelect;
 export type InsertTender = z.infer<typeof insertTenderSchema>;
-
-// API request types
-export type CreateCustomerRequest = InsertCustomer;
-export type UpdateCustomerRequest = Partial<InsertCustomer>;
-
-export type CreateColumnRequest = InsertColumn;
-export type UpdateColumnRequest = Partial<InsertColumn>;
-
-export type CreateTenderRequest = InsertTender;
-export type UpdateTenderRequest = Partial<InsertTender>;
