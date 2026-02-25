@@ -7,13 +7,11 @@ import { TenderDialog } from "./TenderDialog";
 import { ColumnDialog } from "./ColumnDialog";
 import { useColumns } from "../hooks/use-columns";
 import { useTenders, useUpdateTender } from "../hooks/use-tenders";
-import { useCustomers } from "../hooks/use-customers";
 import type { Tender, Column } from "@shared/schema";
 
 export function KanbanBoard() {
   const { data: columnsData = [] } = useColumns();
   const { data: tendersData } = useTenders();
-  const { data: customers = [] } = useCustomers();
   const updateTender = useUpdateTender();
 
   // Sort columns by order
@@ -46,7 +44,6 @@ export function KanbanBoard() {
     if (!destination) return;
     if (source.droppableId === destination.droppableId && source.index === destination.index) return;
 
-    const sourceColId = parseInt(source.droppableId);
     const destColId = parseInt(destination.droppableId);
     const tenderId = parseInt(draggableId);
 
@@ -58,7 +55,7 @@ export function KanbanBoard() {
     const movedItem = newTenders[movedItemIndex];
     if (!movedItem) return;
 
-    // We filter tenders for destination column to correctly insert based on index
+    // Filter tenders for destination column
     const destColumnTenders = newTenders
       .filter(t => t.columnId === destColId && t.id !== tenderId)
       .sort((a, b) => a.order - b.order);
@@ -66,7 +63,7 @@ export function KanbanBoard() {
     // Insert at new index
     destColumnTenders.splice(destination.index, 0, { ...movedItem, columnId: destColId });
 
-    // Update global array with new columnId and recalculated orders for destination
+    // Update global array with new columnId and recalculated orders
     const updatedTenders = newTenders.map(t => {
       if (t.columnId === destColId || t.id === tenderId) {
         const newIndex = destColumnTenders.findIndex(dct => dct.id === t.id);
@@ -79,14 +76,8 @@ export function KanbanBoard() {
 
     setOptimisticTenders(updatedTenders);
 
-    // Fire actual mutations for items whose column or order changed in the destination
-    destColumnTenders.forEach((t, idx) => {
-      // Find original to see if changed
-      const original = tendersData.find(ot => ot.id === t.id);
-      if (original && (original.columnId !== destColId || original.order !== idx)) {
-        updateTender.mutate({ id: t.id, columnId: destColId, order: idx });
-      }
-    });
+    // Fire mutation
+    updateTender.mutate({ id: tenderId, columnId: destColId, order: destination.index });
   };
 
   const openNewTender = (columnId?: number) => {
@@ -126,7 +117,6 @@ export function KanbanBoard() {
                 key={column.id}
                 column={column}
                 tenders={columnTenders}
-                customers={customers}
                 onAddTender={openNewTender}
                 onEditColumn={openEditColumn}
                 onTenderClick={openEditTender}

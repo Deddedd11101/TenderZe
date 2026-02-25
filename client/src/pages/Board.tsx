@@ -1,48 +1,84 @@
 import { KanbanBoard } from "../components/KanbanBoard";
-import { CustomersSheet } from "../components/CustomersSheet";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Archive, ChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { TenderDialog } from "../components/TenderDialog";
+import { useTenders } from "../hooks/use-tenders";
+import { KanbanCard } from "../components/KanbanCard";
 
 export default function Board() {
   const [tenderDialogOpen, setTenderDialogOpen] = useState(false);
+  const [showArchive, setShowArchive] = useState(false);
+  const [activeTender, setActiveTender] = useState<any>(null);
+
+  const { data: archivedTenders = [] } = useTenders(true);
+  const archivedOnly = archivedTenders.filter(t => t.isArchived);
 
   return (
-    <div className="flex flex-col h-screen w-full bg-background overflow-hidden relative">
-      {/* Decorative background glows */}
-      <div className="absolute top-0 left-[20%] w-[500px] h-[500px] bg-primary/20 rounded-full blur-[120px] opacity-50 pointer-events-none" />
-      <div className="absolute bottom-0 right-[10%] w-[600px] h-[600px] bg-accent/10 rounded-full blur-[150px] opacity-40 pointer-events-none" />
-
-      {/* Header */}
-      <header className="flex items-center justify-between px-8 py-5 border-b border-white/5 bg-background/50 backdrop-blur-md relative z-20 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg shadow-primary/20">
-            <span className="font-display font-bold text-background text-xl">T</span>
+    <div className="h-full">
+      {showArchive ? (
+        <div className="p-8 space-y-6">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" onClick={() => setShowArchive(false)} className="text-white/60 hover:text-white">
+              <ChevronLeft className="w-5 h-5 mr-1" /> Назад к доске
+            </Button>
+            <h2 className="text-3xl font-display font-bold text-white flex items-center gap-3">
+              <Archive className="w-8 h-8 text-primary" />
+              Архив тендеров
+            </h2>
           </div>
-          <h1 className="text-2xl font-display font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">
-            Tender Board
-          </h1>
-        </div>
-        
-        <div className="flex items-center gap-4">
-          <CustomersSheet />
-          <Button 
-            onClick={() => setTenderDialogOpen(true)}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 rounded-xl px-5"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Добавить тендер
-          </Button>
-        </div>
-      </header>
 
-      {/* Main Board Area */}
-      <KanbanBoard />
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {archivedOnly.map(tender => (
+              <KanbanCard 
+                key={tender.id} 
+                tender={tender} 
+                index={0} 
+                onClick={() => {
+                  setActiveTender(tender);
+                  setTenderDialogOpen(true);
+                }} 
+              />
+            ))}
+            {archivedOnly.length === 0 && (
+              <div className="col-span-full py-20 text-center text-muted-foreground">
+                Архив пуст
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="h-full flex flex-col relative">
+          <div className="px-8 py-4 flex justify-between items-center relative z-20">
+             <div className="flex gap-4">
+                <Button 
+                  onClick={() => setShowArchive(true)}
+                  variant="outline"
+                  className="border-white/10 hover:bg-white/5 text-white/70 rounded-xl"
+                >
+                  <Archive className="w-4 h-4 mr-2" />
+                  Архив
+                </Button>
+             </div>
+             <Button 
+               onClick={() => {
+                 setActiveTender(null);
+                 setTenderDialogOpen(true);
+               }}
+               className="bg-primary text-background hover:bg-primary/90 shadow-lg shadow-primary/25 rounded-xl px-5"
+             >
+               <Plus className="w-4 h-4 mr-2" />
+               Добавить тендер
+             </Button>
+          </div>
+          <KanbanBoard />
+        </div>
+      )}
 
       <TenderDialog 
         open={tenderDialogOpen} 
-        onOpenChange={setTenderDialogOpen} 
+        onOpenChange={setTenderDialogOpen}
+        tender={activeTender}
       />
     </div>
   );

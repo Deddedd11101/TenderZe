@@ -2,18 +2,17 @@ import { Droppable } from "@hello-pangea/dnd";
 import { Plus, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { KanbanCard } from "./KanbanCard";
-import type { Column, Tender, Customer } from "@shared/schema";
+import type { Column, Tender } from "@shared/schema";
 
 interface KanbanColumnProps {
   column: Column;
   tenders: Tender[];
-  customers: Customer[];
   onAddTender: (columnId: number) => void;
   onEditColumn: (column: Column) => void;
   onTenderClick: (tender: Tender) => void;
 }
 
-export function KanbanColumn({ column, tenders, customers, onAddTender, onEditColumn, onTenderClick }: KanbanColumnProps) {
+export function KanbanColumn({ column, tenders, onAddTender, onEditColumn, onTenderClick }: KanbanColumnProps) {
   return (
     <div className="flex flex-col w-[320px] shrink-0 max-h-full">
       <div 
@@ -41,7 +40,7 @@ export function KanbanColumn({ column, tenders, customers, onAddTender, onEditCo
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={`flex-1 overflow-y-auto scrollbar-custom p-1 space-y-3 rounded-2xl transition-colors min-h-[150px] ${
+            className={`flex-1 overflow-y-auto scrollbar-custom p-1 space-y-3 rounded-2xl transition-colors min-h-[150px] \${
               snapshot.isDraggingOver ? "bg-white/5 border border-dashed border-primary/30" : "bg-transparent"
             }`}
           >
@@ -50,7 +49,6 @@ export function KanbanColumn({ column, tenders, customers, onAddTender, onEditCo
                 key={tender.id} 
                 tender={tender} 
                 index={index} 
-                customer={customers.find(c => c.id === tender.customerId)}
                 onClick={() => onTenderClick(tender)}
               />
             ))}

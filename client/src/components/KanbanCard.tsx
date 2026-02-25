@@ -1,32 +1,31 @@
 import { Draggable } from "@hello-pangea/dnd";
-import { format, differenceInDays, startOfDay, isPast } from "date-fns";
+import { format, differenceInDays, startOfDay } from "date-fns";
 import { ru } from "date-fns/locale";
-import { Calendar, User, MoreHorizontal, GripVertical } from "lucide-react";
+import { Calendar, Building2, GripVertical, Link as LinkIcon, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Tender, Customer } from "@shared/schema";
+import type { Tender } from "@shared/schema";
 import { clsx } from "clsx";
 
 interface KanbanCardProps {
   tender: Tender;
   index: number;
-  customer?: Customer;
   onClick: () => void;
 }
 
-function getDueDateStatus(dateString: string | Date | null) {
-  if (!dateString) return { label: 'Нет даты', color: 'bg-muted/30 text-muted-foreground border-white/10' };
+function getDueDateInfo(dateString: string | Date | null) {
+  if (!dateString) return { label: 'Нет даты', color: 'bg-muted/30 text-muted-foreground border-white/10', daysLeft: null };
   
   const due = startOfDay(new Date(dateString));
   const today = startOfDay(new Date());
   const diffDays = differenceInDays(due, today);
 
-  if (diffDays < 0) return { label: 'Просрочено', color: 'bg-destructive/20 text-destructive border-destructive/30' };
-  if (diffDays <= 7) return { label: 'Осталось мало', color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' };
-  return { label: 'В срок', color: 'bg-green-500/20 text-green-400 border-green-500/30' };
+  if (diffDays < 0) return { label: 'Просрочено', color: 'bg-destructive/20 text-destructive border-destructive/30', daysLeft: diffDays };
+  if (diffDays <= 7) return { label: `Осталось ${diffDays} дн.`, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', daysLeft: diffDays };
+  return { label: `Осталось ${diffDays} дн.`, color: 'bg-primary/20 text-primary border-primary/30', daysLeft: diffDays };
 }
 
-export function KanbanCard({ tender, index, customer, onClick }: KanbanCardProps) {
-  const status = getDueDateStatus(tender.dueDate);
+export function KanbanCard({ tender, index, onClick }: KanbanCardProps) {
+  const info = getDueDateInfo(tender.dueDate);
 
   return (
     <Draggable draggableId={tender.id.toString()} index={index}>
@@ -42,23 +41,23 @@ export function KanbanCard({ tender, index, customer, onClick }: KanbanCardProps
           )}
         >
           <div className="flex justify-between items-start mb-3">
-            <Badge variant="outline" className={clsx("font-medium", status.color)}>
-              {status.label}
+            <Badge variant="outline" className={clsx("font-medium", info.color)}>
+              {info.label}
             </Badge>
             <div className="text-white/20 group-hover:text-white/60 transition-colors">
               <GripVertical className="w-4 h-4" />
             </div>
           </div>
           
-          <h4 className="font-semibold text-foreground leading-snug mb-3">
+          <h4 className="font-semibold text-foreground leading-snug mb-3 line-clamp-2">
             {tender.title}
           </h4>
           
           <div className="space-y-2 text-sm text-muted-foreground">
-            {customer && (
+            {tender.companyName && (
               <div className="flex items-center gap-2">
-                <User className="w-3.5 h-3.5 text-primary/70" />
-                <span className="truncate">{customer.name}</span>
+                <Building2 className="w-3.5 h-3.5 text-primary/70" />
+                <span className="truncate">{tender.companyName}</span>
               </div>
             )}
             
@@ -66,6 +65,13 @@ export function KanbanCard({ tender, index, customer, onClick }: KanbanCardProps
               <Calendar className="w-3.5 h-3.5 text-primary/70" />
               <span>{format(new Date(tender.dueDate), 'd MMM yyyy', { locale: ru })}</span>
             </div>
+
+            {tender.cost && (
+              <div className="flex items-center gap-2 text-primary font-medium">
+                <Wallet className="w-3.5 h-3.5" />
+                <span>{tender.cost}</span>
+              </div>
+            )}
           </div>
         </div>
       )}
