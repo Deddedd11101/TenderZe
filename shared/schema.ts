@@ -12,6 +12,7 @@ export const integrators = pgTable("integrators", {
   projects: text("projects"),
   clients: text("clients"),
   experience: text("experience"),
+  cases: text("cases"),
 });
 
 export const columns = pgTable("columns", {
@@ -23,12 +24,11 @@ export const columns = pgTable("columns", {
 export const tenders = pgTable("tenders", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
-  companyName: text("company_name"), // Replaced customerId with direct name for simplicity as requested "remove customers"
+  companyName: text("company_name"),
   dueDate: timestamp("due_date").notNull(),
   description: text("description"),
   columnId: integer("column_id").notNull().references(() => columns.id),
   order: integer("order").notNull(),
-  // New fields
   sourceUrl: text("source_url"),
   etpName: text("etp_name"),
   tenderType: text("tender_type"),

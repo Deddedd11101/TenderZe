@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Trash2, Edit2, Check, X, Search } from "lucide-react";
+import { Plus, Trash2, Edit2, Search, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,6 +9,22 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+const Linkify = ({ text }: { text?: string | null }) => {
+  if (!text) return null;
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  return (
+    <>
+      {text.split(urlRegex).map((part, i) => 
+        urlRegex.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline" onClick={(e) => e.stopPropagation()}>
+            {part}
+          </a>
+        ) : part
+      )}
+    </>
+  );
+};
+
 export default function Integrators() {
   const { data: integrators = [], isLoading } = useIntegrators();
   const createIntegrator = useCreateIntegrator();
@@ -17,7 +33,9 @@ export default function Integrators() {
 
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
+  const [viewItem, setViewItem] = useState<any>(null);
 
   // Form state
   const [company, setCompany] = useState("");
@@ -28,6 +46,7 @@ export default function Integrators() {
   const [projects, setProjects] = useState("");
   const [clients, setClients] = useState("");
   const [experience, setExperience] = useState("");
+  const [cases, setCases] = useState("");
 
   const filtered = integrators.filter(i => 
     i.company.toLowerCase().includes(search.toLowerCase())
@@ -44,6 +63,7 @@ export default function Integrators() {
       setProjects(item.projects || "");
       setClients(item.clients || "");
       setExperience(item.experience || "");
+      setCases(item.cases || "");
     } else {
       setEditingItem(null);
       setCompany("");
@@ -54,8 +74,14 @@ export default function Integrators() {
       setProjects("");
       setClients("");
       setExperience("");
+      setCases("");
     }
     setDialogOpen(true);
+  };
+
+  const openViewDialog = (item: any) => {
+    setViewItem(item);
+    setViewDialogOpen(true);
   };
 
   const handleSave = async () => {
@@ -64,10 +90,11 @@ export default function Integrators() {
       emailContact,
       callContact,
       meetContact,
-      communication,
-      projects,
-      clients,
-      experience
+      communication: communication || null,
+      projects: projects || null,
+      clients: clients || null,
+      experience: experience || null,
+      cases: cases || null
     };
 
     if (editingItem) {
@@ -76,6 +103,14 @@ export default function Integrators() {
       await createIntegrator.mutateAsync(payload);
     }
     setDialogOpen(false);
+  };
+
+  const toggleContact = async (item: any, type: 'email' | 'call' | 'meet') => {
+    const field = type === 'email' ? 'emailContact' : type === 'call' ? 'callContact' : 'meetContact';
+    await updateIntegrator.mutateAsync({
+      id: item.id,
+      [field]: !item[field]
+    });
   };
 
   const handleDelete = async (id: number) => {
@@ -109,31 +144,45 @@ export default function Integrators() {
           <TableHeader className="bg-white/5">
             <TableRow className="border-white/5 hover:bg-transparent">
               <TableHead className="text-white/70">Компания</TableHead>
-              <TableHead className="text-white/70">Контакты</TableHead>
               <TableHead className="text-white/70">Коммуникация</TableHead>
+              <TableHead className="text-white/70">Контакты</TableHead>
               <TableHead className="text-white/70">Проекты</TableHead>
               <TableHead className="text-white/70">Клиенты</TableHead>
               <TableHead className="text-white/70">Опыт</TableHead>
+              <TableHead className="text-white/70">Кейсы</TableHead>
               <TableHead className="text-right text-white/70">Действия</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.map((item) => (
-              <TableRow key={item.id} className="border-white/5 hover:bg-white/5">
+              <TableRow key={item.id} className="border-white/5 hover:bg-white/5 cursor-pointer" onClick={() => openViewDialog(item)}>
                 <TableCell className="font-medium text-white">{item.company}</TableCell>
                 <TableCell>
-                  <div className="flex gap-3">
-                    <span className={item.emailContact ? "text-primary" : "text-white/20"}>Email</span>
-                    <span className={item.callContact ? "text-primary" : "text-white/20"}>Call</span>
-                    <span className={item.meetContact ? "text-primary" : "text-white/20"}>Meet</span>
+                  <div className="flex gap-3" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1">
+                      <Checkbox checked={item.emailContact} onCheckedChange={() => toggleContact(item, 'email')} />
+                      <span className={item.emailContact ? "text-primary text-xs" : "text-white/20 text-xs"}>Email</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Checkbox checked={item.callContact} onCheckedChange={() => toggleContact(item, 'call')} />
+                      <span className={item.callContact ? "text-primary text-xs" : "text-white/20 text-xs"}>Call</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Checkbox checked={item.meetContact} onCheckedChange={() => toggleContact(item, 'meet')} />
+                      <span className={item.meetContact ? "text-primary text-xs" : "text-white/20 text-xs"}>Meet</span>
+                    </div>
                   </div>
                 </TableCell>
-                <TableCell className="max-w-[200px] truncate text-white/70">{item.communication}</TableCell>
-                <TableCell className="max-w-[200px] truncate text-white/70">{item.projects}</TableCell>
-                <TableCell className="max-w-[200px] truncate text-white/70">{item.clients}</TableCell>
-                <TableCell className="max-w-[200px] truncate text-white/70">{item.experience}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="max-w-[150px] truncate text-white/70"><Linkify text={item.communication} /></TableCell>
+                <TableCell className="max-w-[150px] truncate text-white/70">{item.projects}</TableCell>
+                <TableCell className="max-w-[150px] truncate text-white/70">{item.clients}</TableCell>
+                <TableCell className="max-w-[150px] truncate text-white/70">{item.experience}</TableCell>
+                <TableCell className="max-w-[150px] truncate text-white/70">{item.cases}</TableCell>
+                <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end gap-1">
+                    <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-primary/20 text-white/70 hover:text-primary" onClick={() => openViewDialog(item)}>
+                      <Eye className="w-4 h-4" />
+                    </Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-primary/20 text-white/70 hover:text-primary" onClick={() => openDialog(item)}>
                       <Edit2 className="w-4 h-4" />
                     </Button>
@@ -144,13 +193,6 @@ export default function Integrators() {
                 </TableCell>
               </TableRow>
             ))}
-            {filtered.length === 0 && !isLoading && (
-              <TableRow>
-                <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
-                  Интеграторы не найдены
-                </TableCell>
-              </TableRow>
-            )}
           </TableBody>
         </Table>
       </div>
@@ -200,10 +242,62 @@ export default function Integrators() {
               <Label>Опыт</Label>
               <Textarea value={experience} onChange={e => setExperience(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
             </div>
+            <div className="space-y-2">
+              <Label>Кейсы</Label>
+              <Textarea value={cases} onChange={e => setCases(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)} className="border-white/10">Отмена</Button>
             <Button onClick={handleSave} className="bg-primary text-background hover:bg-primary/90" disabled={!company.trim()}>Сохранить</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+        <DialogContent className="sm:max-w-[600px] glass-panel border-white/10 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-display text-primary">{viewItem?.company}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            <div className="grid grid-cols-3 gap-4 pb-4 border-b border-white/5">
+              <div className="flex items-center gap-2">
+                <Checkbox checked={viewItem?.emailContact} disabled />
+                <Label className="text-sm">Email</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox checked={viewItem?.callContact} disabled />
+                <Label className="text-sm">Call</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox checked={viewItem?.meetContact} disabled />
+                <Label className="text-sm">Meet</Label>
+              </div>
+            </div>
+            
+            <div className="space-y-1">
+              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Коммуникация</Label>
+              <div className="text-white whitespace-pre-wrap"><Linkify text={viewItem?.communication} /></div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Проекты</Label>
+              <div className="text-white whitespace-pre-wrap">{viewItem?.projects || "-"}</div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Клиенты</Label>
+              <div className="text-white whitespace-pre-wrap">{viewItem?.clients || "-"}</div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Опыт</Label>
+              <div className="text-white whitespace-pre-wrap">{viewItem?.experience || "-"}</div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Кейсы</Label>
+              <div className="text-white whitespace-pre-wrap">{viewItem?.cases || "-"}</div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button className="bg-primary text-background hover:bg-primary/90" onClick={() => setViewDialogOpen(false)}>Закрыть</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
