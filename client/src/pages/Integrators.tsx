@@ -144,8 +144,7 @@ export default function Integrators() {
           <TableHeader className="bg-white/5">
             <TableRow className="border-white/5 hover:bg-transparent">
               <TableHead className="text-white/70">Компания</TableHead>
-              <TableHead className="text-white/70">Коммуникация</TableHead>
-              <TableHead className="text-white/70">Контакты</TableHead>
+              <TableHead className="text-white/70">Контакты</TableHead><TableHead className="text-white/70">Коммуникация</TableHead>
               <TableHead className="text-white/70">Проекты</TableHead>
               <TableHead className="text-white/70">Клиенты</TableHead>
               <TableHead className="text-white/70">Опыт</TableHead>
@@ -210,7 +209,7 @@ export default function Integrators() {
               <Input value={company} onChange={e => setCompany(e.target.value)} className="bg-black/20 border-white/10" />
             </div>
             <div className="space-y-3">
-              <Label>Коммуникация</Label>
+              <Label>Коммуникация (этапы)</Label>
               <div className="flex gap-6">
                 <div className="flex items-center gap-2">
                   <Checkbox id="email" checked={emailContact} onCheckedChange={(v) => setEmailContact(!!v)} />
@@ -227,7 +226,7 @@ export default function Integrators() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Контакты</Label>
+              <Label>Коммуникация (текст)</Label>
               <Textarea value={communication} onChange={e => setCommunication(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
             </div>
             <div className="space-y-2">

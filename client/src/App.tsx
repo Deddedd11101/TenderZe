@@ -14,22 +14,8 @@ function Navigation() {
 
   return (
     <nav className="flex items-center gap-8">
-      <Link href="/">
-        <a className={clsx(
-          "text-lg font-medium transition-colors hover:text-primary",
-          location === "/" ? "text-primary" : "text-white/60"
-        )}>
-          Тендеры
-        </a>
-      </Link>
-      <Link href="/integrators">
-        <a className={clsx(
-          "text-lg font-medium transition-colors hover:text-primary",
-          location === "/integrators" ? "text-primary" : "text-white/60"
-        )}>
-          Интеграторы
-        </a>
-      </Link>
+      <Link href="/" className="text-lg font-medium transition-colors hover:text-primary $location === '/' ? 'text-primary' : 'text-white/60'">Тендеры</Link>
+      <Link href="/integrators" className="text-lg font-medium transition-colors hover:text-primary $location === '/integrators' ? 'text-primary' : 'text-white/60'">Интеграторы</Link>
     </nav>
   );
 }
