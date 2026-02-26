@@ -42,7 +42,7 @@ export default function Integrators() {
   const [emailContact, setEmailContact] = useState(false);
   const [callContact, setCallContact] = useState(false);
   const [meetContact, setMeetContact] = useState(false);
-  const [communication, setCommunication] = useState("");
+  const [communication, setCommunication] = useState(""); // UI: "Contacts"
   const [projects, setProjects] = useState("");
   const [clients, setClients] = useState("");
   const [experience, setExperience] = useState("");
@@ -210,7 +210,7 @@ export default function Integrators() {
               <Input value={company} onChange={e => setCompany(e.target.value)} className="bg-black/20 border-white/10" />
             </div>
             <div className="space-y-3">
-              <Label>Контакты</Label>
+              <Label>Коммуникация</Label>
               <div className="flex gap-6">
                 <div className="flex items-center gap-2">
                   <Checkbox id="email" checked={emailContact} onCheckedChange={(v) => setEmailContact(!!v)} />
@@ -227,7 +227,7 @@ export default function Integrators() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Коммуникация</Label>
+              <Label>Контакты</Label>
               <Textarea value={communication} onChange={e => setCommunication(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
             </div>
             <div className="space-y-2">
@@ -276,7 +276,7 @@ export default function Integrators() {
             </div>
             
             <div className="space-y-1">
-              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Коммуникация</Label>
+              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Коммуникация (текст)</Label>
               <div className="text-white whitespace-pre-wrap"><Linkify text={viewItem?.communication} /></div>
             </div>
             <div className="space-y-1">

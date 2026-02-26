@@ -8,7 +8,7 @@ export const integrators = pgTable("integrators", {
   emailContact: boolean("email_contact").default(false).notNull(),
   callContact: boolean("call_contact").default(false).notNull(),
   meetContact: boolean("meet_contact").default(false).notNull(),
-  communication: text("communication"),
+  communication: text("communication"), // This is the text field now renamed to "Contacts" in UI
   projects: text("projects"),
   clients: text("clients"),
   experience: text("experience"),
@@ -37,6 +37,13 @@ export const tenders = pgTable("tenders", {
   requirements: text("requirements"),
   comment: text("comment"),
   isArchived: boolean("is_archived").default(false).notNull(),
+  // New fields
+  responsiblePerson: text("responsible_person"),
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
+  emailComm: boolean("email_comm").default(false).notNull(),
+  callComm: boolean("call_comm").default(false).notNull(),
+  meetComm: boolean("meet_comm").default(false).notNull(),
 });
 
 export const insertIntegratorSchema = createInsertSchema(integrators).omit({ id: true });
