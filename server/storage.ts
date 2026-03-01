@@ -1,9 +1,9 @@
 import { db } from "./db";
 import {
-  tenders, integrators, columns,
+  tenders, integrators, columns, users,
   type Tender, type InsertTender,
   type Integrator, type InsertIntegrator,
-  type Column, type InsertColumn,
+  type Column, type InsertColumn, type User, type InsertUser,
   type UpdateTenderRequest,
   type UpdateColumnRequest,
   type UpdateIntegratorRequest
@@ -11,6 +11,12 @@ import {
 import { eq, or, lt } from "drizzle-orm";
 
 export interface IStorage {
+    // Users
+    getUsers(): Promise<User[]>;
+    getUserByEmail(email: string): Promise<User | undefined>;
+    createUser(user: InsertUser): Promise<User>;
+    updateUser(id: number, user: Partial<InsertUser>): Promise<User>;
+  
   // Columns
   getColumns(): Promise<Column[]>;
   createColumn(column: InsertColumn): Promise<Column>;
@@ -34,6 +40,23 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+    // Users
+    async getUsers(): Promise<User[]> {
+      return await db.select().from(users);
+    }
+    async getUserByEmail(email: string): Promise<User | undefined> {
+      const [user] = await db.select().from(users).where(eq(users.email, email));
+      return user;
+    }
+    async createUser(user: InsertUser): Promise<User> {
+      const [created] = await db.insert(users).values(user).returning();
+      return created;
+    }
+    async updateUser(id: number, updates: Partial<InsertUser>): Promise<User> {
+      const [updated] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
+      return updated;
+    }
+  
   // Columns
   async getColumns(): Promise<Column[]> {
     return await db.select().from(columns);
