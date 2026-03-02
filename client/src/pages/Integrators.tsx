@@ -42,6 +42,9 @@ export default function Integrators() {
   const [emailContact, setEmailContact] = useState(false);
   const [callContact, setCallContact] = useState(false);
   const [meetContact, setMeetContact] = useState(false);
+  const [phones, setPhones] = useState<string[]>([""]);
+  const [emails, setEmails] = useState<string[]>([""]);
+  const [websites, setWebsites] = useState<string[]>([""]);
   const [communication, setCommunication] = useState(""); // UI: "Contacts"
   const [projects, setProjects] = useState("");
   const [clients, setClients] = useState("");
@@ -59,6 +62,9 @@ export default function Integrators() {
       setEmailContact(item.emailContact);
       setCallContact(item.callContact);
       setMeetContact(item.meetContact);
+      setPhones(item.phones && item.phones.length > 0 ? item.phones : [""]);
+      setEmails(item.emails && item.emails.length > 0 ? item.emails : [""]);
+      setWebsites(item.websites && item.websites.length > 0 ? item.websites : [""]);
       setCommunication(item.communication || "");
       setProjects(item.projects || "");
       setClients(item.clients || "");
@@ -70,6 +76,9 @@ export default function Integrators() {
       setEmailContact(false);
       setCallContact(false);
       setMeetContact(false);
+      setPhones([""]);
+      setEmails([""]);
+      setWebsites([""]);
       setCommunication("");
       setProjects("");
       setClients("");
@@ -90,6 +99,9 @@ export default function Integrators() {
       emailContact,
       callContact,
       meetContact,
+      phones: phones.filter(p => p.trim() !== ""),
+      emails: emails.filter(e => e.trim() !== ""),
+      websites: websites.filter(w => w.trim() !== ""),
       communication: communication || null,
       projects: projects || null,
       clients: clients || null,
@@ -197,53 +209,137 @@ export default function Integrators() {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-[600px] glass-panel border-white/10 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[800px] glass-panel border-white/10 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-2xl font-display text-primary">
               {editingItem ? "Редактировать интегратора" : "Добавить интегратора"}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Компания</Label>
-              <Input value={company} onChange={e => setCompany(e.target.value)} className="bg-black/20 border-white/10" />
-            </div>
-            <div className="space-y-3">
-              <Label>Коммуникация (этапы)</Label>
-              <div className="flex gap-6">
-                <div className="flex items-center gap-2">
-                  <Checkbox id="email" checked={emailContact} onCheckedChange={(v) => setEmailContact(!!v)} />
-                  <Label htmlFor="email" className="cursor-pointer">Email</Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Checkbox id="call" checked={callContact} onCheckedChange={(v) => setCallContact(!!v)} />
-                  <Label htmlFor="call" className="cursor-pointer">Call</Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Checkbox id="meet" checked={meetContact} onCheckedChange={(v) => setMeetContact(!!v)} />
-                  <Label htmlFor="meet" className="cursor-pointer">Meet</Label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Компания</Label>
+                <Input value={company} onChange={e => setCompany(e.target.value)} className="bg-black/20 border-white/10" />
+              </div>
+
+              <div className="space-y-3">
+                <Label>Коммуникация (этапы)</Label>
+                <div className="flex gap-4">
+                  <div className="flex items-center gap-2">
+                    <Checkbox id="email" checked={emailContact} onCheckedChange={(v) => setEmailContact(!!v)} />
+                    <Label htmlFor="email" className="cursor-pointer text-sm">Email</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox id="call" checked={callContact} onCheckedChange={(v) => setCallContact(!!v)} />
+                    <Label htmlFor="call" className="cursor-pointer text-sm">Call</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox id="meet" checked={meetContact} onCheckedChange={(v) => setMeetContact(!!v)} />
+                    <Label htmlFor="meet" className="cursor-pointer text-sm">Meet</Label>
+                  </div>
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <Label>Телефоны</Label>
+                {phones.map((phone, idx) => (
+                  <div key={idx} className="flex gap-2">
+                    <Input 
+                      value={phone} 
+                      onChange={e => {
+                        const newPhones = [...phones];
+                        newPhones[idx] = e.target.value;
+                        setPhones(newPhones);
+                      }} 
+                      className="bg-black/20 border-white/10"
+                      placeholder="+7..."
+                    />
+                    {phones.length > 1 && (
+                      <Button size="icon" variant="ghost" className="shrink-0" onClick={() => setPhones(phones.filter((_, i) => i !== idx))}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                <Button variant="outline" size="sm" className="w-full border-white/10" onClick={() => setPhones([...phones, ""])}>
+                  <Plus className="w-4 h-4 mr-2" /> Добавить номер
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Почты</Label>
+                {emails.map((email, idx) => (
+                  <div key={idx} className="flex gap-2">
+                    <Input 
+                      value={email} 
+                      onChange={e => {
+                        const newEmails = [...emails];
+                        newEmails[idx] = e.target.value;
+                        setEmails(newEmails);
+                      }} 
+                      className="bg-black/20 border-white/10"
+                      placeholder="email@..."
+                    />
+                    {emails.length > 1 && (
+                      <Button size="icon" variant="ghost" className="shrink-0" onClick={() => setEmails(emails.filter((_, i) => i !== idx))}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                <Button variant="outline" size="sm" className="w-full border-white/10" onClick={() => setEmails([...emails, ""])}>
+                  <Plus className="w-4 h-4 mr-2" /> Добавить почту
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Сайты</Label>
+                {websites.map((site, idx) => (
+                  <div key={idx} className="flex gap-2">
+                    <Input 
+                      value={site} 
+                      onChange={e => {
+                        const newWebsites = [...websites];
+                        newWebsites[idx] = e.target.value;
+                        setWebsites(newWebsites);
+                      }} 
+                      className="bg-black/20 border-white/10"
+                      placeholder="https://..."
+                    />
+                    {websites.length > 1 && (
+                      <Button size="icon" variant="ghost" className="shrink-0" onClick={() => setWebsites(websites.filter((_, i) => i !== idx))}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                <Button variant="outline" size="sm" className="w-full border-white/10" onClick={() => setWebsites([...websites, ""])}>
+                  <Plus className="w-4 h-4 mr-2" /> Добавить сайт
+                </Button>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>Коммуникация (текст)</Label>
-              <Textarea value={communication} onChange={e => setCommunication(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
-            </div>
-            <div className="space-y-2">
-              <Label>Проекты</Label>
-              <Textarea value={projects} onChange={e => setProjects(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
-            </div>
-            <div className="space-y-2">
-              <Label>Клиенты</Label>
-              <Textarea value={clients} onChange={e => setClients(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
-            </div>
-            <div className="space-y-2">
-              <Label>Опыт</Label>
-              <Textarea value={experience} onChange={e => setExperience(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
-            </div>
-            <div className="space-y-2">
-              <Label>Кейсы</Label>
-              <Textarea value={cases} onChange={e => setCases(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Коммуникация (текст)</Label>
+                <Textarea value={communication} onChange={e => setCommunication(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
+              </div>
+              <div className="space-y-2">
+                <Label>Проекты</Label>
+                <Textarea value={projects} onChange={e => setProjects(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
+              </div>
+              <div className="space-y-2">
+                <Label>Клиенты</Label>
+                <Textarea value={clients} onChange={e => setClients(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
+              </div>
+              <div className="space-y-2">
+                <Label>Опыт</Label>
+                <Textarea value={experience} onChange={e => setExperience(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
+              </div>
+              <div className="space-y-2">
+                <Label>Кейсы</Label>
+                <Textarea value={cases} onChange={e => setCases(e.target.value)} className="bg-black/20 border-white/10 min-h-[80px]" />
+              </div>
             </div>
           </div>
           <DialogFooter>
@@ -254,45 +350,87 @@ export default function Integrators() {
       </Dialog>
 
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-        <DialogContent className="sm:max-w-[600px] glass-panel border-white/10 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[800px] glass-panel border-white/10 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-2xl font-display text-primary">{viewItem?.company}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-6 py-4">
-            <div className="grid grid-cols-3 gap-4 pb-4 border-b border-white/5">
-              <div className="flex items-center gap-2">
-                <Checkbox checked={viewItem?.emailContact} disabled />
-                <Label className="text-sm">Email</Label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
+            <div className="space-y-6">
+              <div className="grid grid-cols-3 gap-4 pb-4 border-b border-white/5">
+                <div className="flex items-center gap-2">
+                  <Checkbox checked={viewItem?.emailContact} disabled />
+                  <Label className="text-sm">Email</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox checked={viewItem?.callContact} disabled />
+                  <Label className="text-sm">Call</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox checked={viewItem?.meetContact} disabled />
+                  <Label className="text-sm">Meet</Label>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Checkbox checked={viewItem?.callContact} disabled />
-                <Label className="text-sm">Call</Label>
+
+              {viewItem?.phones && viewItem.phones.length > 0 && (
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Телефоны</Label>
+                  <div className="space-y-1">
+                    {viewItem.phones.map((p: string, i: number) => (
+                      <div key={i} className="text-white text-sm">{p}</div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {viewItem?.emails && viewItem.emails.length > 0 && (
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Email</Label>
+                  <div className="space-y-1">
+                    {viewItem.emails.map((e: string, i: number) => (
+                      <div key={i} className="text-white text-sm">{e}</div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {viewItem?.websites && viewItem.websites.length > 0 && (
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Сайты</Label>
+                  <div className="space-y-1">
+                    {viewItem.websites.map((w: string, i: number) => (
+                      <div key={i} className="text-white text-sm">
+                        <a href={w.startsWith('http') ? w : `https://${w}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                          {w}
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              <div className="space-y-1">
+                <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Коммуникация (текст)</Label>
+                <div className="text-white whitespace-pre-wrap text-sm"><Linkify text={viewItem?.communication} /></div>
               </div>
-              <div className="flex items-center gap-2">
-                <Checkbox checked={viewItem?.meetContact} disabled />
-                <Label className="text-sm">Meet</Label>
+            </div>
+
+            <div className="space-y-6">
+              <div className="space-y-1">
+                <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Проекты</Label>
+                <div className="text-white whitespace-pre-wrap text-sm">{viewItem?.projects || "-"}</div>
               </div>
-            </div>
-            
-            <div className="space-y-1">
-              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Коммуникация (текст)</Label>
-              <div className="text-white whitespace-pre-wrap"><Linkify text={viewItem?.communication} /></div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Проекты</Label>
-              <div className="text-white whitespace-pre-wrap">{viewItem?.projects || "-"}</div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Клиенты</Label>
-              <div className="text-white whitespace-pre-wrap">{viewItem?.clients || "-"}</div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Опыт</Label>
-              <div className="text-white whitespace-pre-wrap">{viewItem?.experience || "-"}</div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Кейсы</Label>
-              <div className="text-white whitespace-pre-wrap">{viewItem?.cases || "-"}</div>
+              <div className="space-y-1">
+                <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Клиенты</Label>
+                <div className="text-white whitespace-pre-wrap text-sm">{viewItem?.clients || "-"}</div>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Опыт</Label>
+                <div className="text-white whitespace-pre-wrap text-sm">{viewItem?.experience || "-"}</div>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Кейсы</Label>
+                <div className="text-white whitespace-pre-wrap text-sm">{viewItem?.cases || "-"}</div>
+              </div>
             </div>
           </div>
           <DialogFooter>
