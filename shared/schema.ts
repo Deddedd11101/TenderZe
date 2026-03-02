@@ -5,7 +5,9 @@ import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/
   export const users = pgTable("users", {
     id: serial("id").primaryKey(),
     email: text("email").notNull().unique(),
-    fullName: text("full_name"),
+    password: text("password").notNull(),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
     photoUrl: text("photo_url"),
   });
 
