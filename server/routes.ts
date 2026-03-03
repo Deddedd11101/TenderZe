@@ -139,6 +139,45 @@ export async function registerRoutes(
     res.status(204).end();
   });
 
+  // --- Integrator Tabs ---
+  app.get(api.integratorTabs.list.path, async (req, res) => {
+    const data = await storage.getIntegratorTabs();
+    res.json(data);
+  });
+
+  app.post(api.integratorTabs.create.path, async (req, res) => {
+    try {
+      const input = api.integratorTabs.create.input.parse(req.body);
+      const item = await storage.createIntegratorTab(input);
+      res.status(201).json(item);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    }
+  });
+
+  app.put(api.integratorTabs.update.path, async (req, res) => {
+    try {
+      const input = api.integratorTabs.update.input.parse(req.body);
+      const item = await storage.updateIntegratorTab(Number(req.params.id), input);
+      res.json(item);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    }
+  });
+
+  app.delete(api.integratorTabs.delete.path, async (req, res) => {
+    await storage.deleteIntegratorTab(Number(req.params.id));
+    res.status(204).end();
+  });
+
   // Auto-archive task
   setInterval(() => {
     storage.autoArchiveExpired();

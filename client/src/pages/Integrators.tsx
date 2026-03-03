@@ -1,13 +1,22 @@
 import { useState } from "react";
-import { Plus, Trash2, Edit2, Search, Eye } from "lucide-react";
+import { Plus, Trash2, Edit2, Search, Eye, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useIntegrators, useCreateIntegrator, useUpdateIntegrator, useDeleteIntegrator } from "../hooks/use-integrators";
+import { useIntegratorTabs, useCreateIntegratorTab, useUpdateIntegratorTab, useDeleteIntegratorTab } from "../hooks/use-integrator-tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+
+const REACTIONS = [
+  { id: 'интересно', label: 'Интересно', color: 'bg-green-500/20 text-green-500 border-green-500/20' },
+  { id: 'отказ', label: 'Отказ', color: 'bg-red-500/20 text-red-500 border-red-500/20' },
+  { id: 'отложено', label: 'Отложено', color: 'bg-yellow-500/20 text-yellow-500 border-yellow-500/20' },
+];
 
 const Linkify = ({ text }: { text?: string | null }) => {
   if (!text) return null;
@@ -27,15 +36,24 @@ const Linkify = ({ text }: { text?: string | null }) => {
 
 export default function Integrators() {
   const { data: integrators = [], isLoading } = useIntegrators();
+  const { data: tabs = [] } = useIntegratorTabs();
   const createIntegrator = useCreateIntegrator();
   const updateIntegrator = useUpdateIntegrator();
   const deleteIntegrator = useDeleteIntegrator();
 
+  const createTab = useCreateIntegratorTab();
+  const updateTab = useUpdateIntegratorTab();
+  const deleteTab = useDeleteIntegratorTab();
+
   const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [tabDialogOpen, setTabDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [viewItem, setViewItem] = useState<any>(null);
+  const [editingTab, setEditingTab] = useState<any>(null);
+  const [tabTitle, setTabTitle] = useState("");
 
   // Form state
   const [company, setCompany] = useState("");
@@ -51,9 +69,11 @@ export default function Integrators() {
   const [experience, setExperience] = useState("");
   const [cases, setCases] = useState("");
 
-  const filtered = integrators.filter(i => 
-    i.company.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = integrators.filter(i => {
+    const matchesSearch = i.company.toLowerCase().includes(search.toLowerCase());
+    const matchesTab = activeTab === "all" || i.tabId === Number(activeTab);
+    return matchesSearch && matchesTab;
+  });
 
   const openDialog = (item?: any) => {
     if (item) {
@@ -93,6 +113,17 @@ export default function Integrators() {
     setViewDialogOpen(true);
   };
 
+  const openTabDialog = (tab?: any) => {
+    if (tab) {
+      setEditingTab(tab);
+      setTabTitle(tab.title);
+    } else {
+      setEditingTab(null);
+      setTabTitle("");
+    }
+    setTabDialogOpen(true);
+  };
+
   const handleSave = async () => {
     const payload = {
       company,
@@ -106,7 +137,8 @@ export default function Integrators() {
       projects: projects || null,
       clients: clients || null,
       experience: experience || null,
-      cases: cases || null
+      cases: cases || null,
+      tabId: editingItem ? editingItem.tabId : (activeTab !== "all" ? Number(activeTab) : null)
     };
 
     if (editingItem) {
@@ -117,11 +149,27 @@ export default function Integrators() {
     setDialogOpen(false);
   };
 
+  const handleSaveTab = async () => {
+    if (editingTab) {
+      await updateTab.mutateAsync({ id: editingTab.id, title: tabTitle, order: editingTab.order });
+    } else {
+      await createTab.mutateAsync({ title: tabTitle, order: tabs.length });
+    }
+    setTabDialogOpen(false);
+  };
+
   const toggleContact = async (item: any, type: 'email' | 'call' | 'meet') => {
     const field = type === 'email' ? 'emailContact' : type === 'call' ? 'callContact' : 'meetContact';
     await updateIntegrator.mutateAsync({
       id: item.id,
       [field]: !item[field]
+    });
+  };
+
+  const handleReaction = async (item: any, reaction: string | null) => {
+    await updateIntegrator.mutateAsync({
+      id: item.id,
+      reaction: item.reaction === reaction ? null : reaction
     });
   };
 
@@ -131,14 +179,26 @@ export default function Integrators() {
     }
   };
 
+  const handleDeleteTab = async (id: number) => {
+    if (confirm("Удалить вкладку? Все записи останутся, но не будут привязаны к этой вкладке.")) {
+      await deleteTab.mutateAsync(id);
+    }
+  };
+
   return (
     <div className="p-8 space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-3xl font-display font-bold text-white">Интеграторы</h2>
-        <Button onClick={() => openDialog()} className="bg-primary text-background hover:bg-primary/90 rounded-xl">
-          <Plus className="w-4 h-4 mr-2" />
-          Добавить интегратора
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => openTabDialog()} variant="outline" className="border-white/10 text-white hover:bg-white/5 rounded-xl">
+            <Plus className="w-4 h-4 mr-2" />
+            Вкладка
+          </Button>
+          <Button onClick={() => openDialog()} className="bg-primary text-background hover:bg-primary/90 rounded-xl">
+            <Plus className="w-4 h-4 mr-2" />
+            Добавить интегратора
+          </Button>
+        </div>
       </div>
 
       <div className="relative">
@@ -151,62 +211,103 @@ export default function Integrators() {
         />
       </div>
 
-      <div className="rounded-xl border border-white/5 bg-card/30 backdrop-blur-sm overflow-hidden">
-        <Table>
-          <TableHeader className="bg-white/5">
-            <TableRow className="border-white/5 hover:bg-transparent">
-              <TableHead className="text-white/70">Компания</TableHead>
-              <TableHead className="text-white/70">Контакты</TableHead><TableHead className="text-white/70">Коммуникация</TableHead>
-              <TableHead className="text-white/70">Проекты</TableHead>
-              <TableHead className="text-white/70">Клиенты</TableHead>
-              <TableHead className="text-white/70">Опыт</TableHead>
-              <TableHead className="text-white/70">Кейсы</TableHead>
-              <TableHead className="text-right text-white/70">Действия</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.map((item) => (
-              <TableRow key={item.id} className="border-white/5 hover:bg-white/5 cursor-pointer" onClick={() => openViewDialog(item)}>
-                <TableCell className="font-medium text-white">{item.company}</TableCell>
-                <TableCell>
-                  <div className="flex gap-3" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center gap-1">
-                      <Checkbox checked={item.emailContact} onCheckedChange={() => toggleContact(item, 'email')} />
-                      <span className={item.emailContact ? "text-primary text-xs" : "text-white/20 text-xs"}>Email</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Checkbox checked={item.callContact} onCheckedChange={() => toggleContact(item, 'call')} />
-                      <span className={item.callContact ? "text-primary text-xs" : "text-white/20 text-xs"}>Call</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Checkbox checked={item.meetContact} onCheckedChange={() => toggleContact(item, 'meet')} />
-                      <span className={item.meetContact ? "text-primary text-xs" : "text-white/20 text-xs"}>Meet</span>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="max-w-[150px] truncate text-white/70"><Linkify text={item.communication} /></TableCell>
-                <TableCell className="max-w-[150px] truncate text-white/70">{item.projects}</TableCell>
-                <TableCell className="max-w-[150px] truncate text-white/70">{item.clients}</TableCell>
-                <TableCell className="max-w-[150px] truncate text-white/70">{item.experience}</TableCell>
-                <TableCell className="max-w-[150px] truncate text-white/70">{item.cases}</TableCell>
-                <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                  <div className="flex justify-end gap-1">
-                    <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-primary/20 text-white/70 hover:text-primary" onClick={() => openViewDialog(item)}>
-                      <Eye className="w-4 h-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-primary/20 text-white/70 hover:text-primary" onClick={() => openDialog(item)}>
-                      <Edit2 className="w-4 h-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-destructive/20 text-white/70 hover:text-destructive" onClick={() => handleDelete(item.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          <TabsList className="bg-card/50 border border-white/5 p-1 rounded-xl h-11">
+            <TabsTrigger value="all" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-background">
+              Все
+            </TabsTrigger>
+            {tabs.map(tab => (
+              <div key={tab.id} className="group relative flex items-center">
+                <TabsTrigger value={String(tab.id)} className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-background pr-8">
+                  {tab.title}
+                </TabsTrigger>
+                <div className="absolute right-1 flex opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-white/50 hover:text-white" onClick={(e) => { e.stopPropagation(); openTabDialog(tab); }}>
+                    <Edit2 className="w-3 h-3" />
+                  </Button>
+                </div>
+              </div>
             ))}
-          </TableBody>
-        </Table>
-      </div>
+          </TabsList>
+        </div>
+
+        <TabsContent value={activeTab} className="mt-6">
+          <div className="rounded-xl border border-white/5 bg-card/30 backdrop-blur-sm overflow-hidden">
+            <Table>
+              <TableHeader className="bg-white/5">
+                <TableRow className="border-white/5 hover:bg-transparent">
+                  <TableHead className="text-white/70">Компания</TableHead>
+                  <TableHead className="text-white/70">Реакция</TableHead>
+                  <TableHead className="text-white/70">Коммуникация</TableHead>
+                  <TableHead className="text-white/70">Проекты</TableHead>
+                  <TableHead className="text-white/70">Клиенты</TableHead>
+                  <TableHead className="text-white/70">Опыт</TableHead>
+                  <TableHead className="text-white/70">Кейсы</TableHead>
+                  <TableHead className="text-right text-white/70">Действия</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((item) => (
+                  <TableRow key={item.id} className="border-white/5 hover:bg-white/5 cursor-pointer" onClick={() => openViewDialog(item)}>
+                    <TableCell className="font-medium text-white">
+                      <div className="flex flex-col gap-1">
+                        <span>{item.company}</span>
+                        <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center gap-1">
+                            <Checkbox checked={item.emailContact} onCheckedChange={() => toggleContact(item, 'email')} className="h-3 w-3" />
+                            <span className={item.emailContact ? "text-primary text-[10px]" : "text-white/20 text-[10px]"}>Email</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Checkbox checked={item.callContact} onCheckedChange={() => toggleContact(item, 'call')} className="h-3 w-3" />
+                            <span className={item.callContact ? "text-primary text-[10px]" : "text-white/20 text-[10px]"}>Call</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Checkbox checked={item.meetContact} onCheckedChange={() => toggleContact(item, 'meet')} className="h-3 w-3" />
+                            <span className={item.meetContact ? "text-primary text-[10px]" : "text-white/20 text-[10px]"}>Meet</span>
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                        {REACTIONS.map(r => (
+                          <Badge 
+                            key={r.id} 
+                            variant="outline" 
+                            className={`cursor-pointer transition-all px-2 py-0 text-[10px] ${item.reaction === r.id ? r.color + " border-current" : "bg-white/5 text-white/40 border-transparent hover:bg-white/10"}`}
+                            onClick={() => handleReaction(item, r.id)}
+                          >
+                            {r.label}
+                          </Badge>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-[150px] truncate text-white/70"><Linkify text={item.communication} /></TableCell>
+                    <TableCell className="max-w-[150px] truncate text-white/70">{item.projects}</TableCell>
+                    <TableCell className="max-w-[150px] truncate text-white/70">{item.clients}</TableCell>
+                    <TableCell className="max-w-[150px] truncate text-white/70">{item.experience}</TableCell>
+                    <TableCell className="max-w-[150px] truncate text-white/70">{item.cases}</TableCell>
+                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex justify-end gap-1">
+                        <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-primary/20 text-white/70 hover:text-primary" onClick={() => openViewDialog(item)}>
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-primary/20 text-white/70 hover:text-primary" onClick={() => openDialog(item)}>
+                          <Edit2 className="w-4 h-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-destructive/20 text-white/70 hover:text-destructive" onClick={() => handleDelete(item.id)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-[800px] glass-panel border-white/10 max-h-[90vh] overflow-y-auto">
@@ -349,6 +450,35 @@ export default function Integrators() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={tabDialogOpen} onOpenChange={setTabDialogOpen}>
+        <DialogContent className="glass-panel border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-display text-primary">
+              {editingTab ? "Редактировать вкладку" : "Добавить вкладку"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Название вкладки</Label>
+              <Input value={tabTitle} onChange={e => setTabTitle(e.target.value)} className="bg-black/20 border-white/10" placeholder="Название..." />
+            </div>
+          </div>
+          <DialogFooter className="flex justify-between sm:justify-between items-center w-full">
+            <div>
+              {editingTab && (
+                <Button variant="ghost" className="text-destructive hover:bg-destructive/10" onClick={() => { handleDeleteTab(editingTab.id); setTabDialogOpen(false); }}>
+                  <Trash2 className="w-4 h-4 mr-2" /> Удалить
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setTabDialogOpen(false)} className="border-white/10">Отмена</Button>
+              <Button onClick={handleSaveTab} className="bg-primary text-background hover:bg-primary/90" disabled={!tabTitle.trim()}>Сохранить</Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
         <DialogContent className="sm:max-w-[800px] glass-panel border-white/10 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -370,6 +500,17 @@ export default function Integrators() {
                   <Label className="text-sm">Meet</Label>
                 </div>
               </div>
+
+              {viewItem?.reaction && (
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground text-xs uppercase tracking-wider font-bold">Реакция</Label>
+                  <div>
+                    <Badge variant="outline" className={REACTIONS.find(r => r.id === viewItem.reaction)?.color}>
+                      {REACTIONS.find(r => r.id === viewItem.reaction)?.label}
+                    </Badge>
+                  </div>
+                </div>
+              )}
 
               {viewItem?.phones && viewItem.phones.length > 0 && (
                 <div className="space-y-2">

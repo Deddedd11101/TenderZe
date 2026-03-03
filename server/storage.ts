@@ -1,15 +1,17 @@
 import { db } from "./db";
   import {
-    tenders, integrators, columns, users,
+    tenders, integrators, columns, users, integratorTabs,
     type Tender, type InsertTender,
     type Integrator, type InsertIntegrator,
+    type IntegratorTab, type InsertIntegratorTab,
     type Column, type InsertColumn,
     type User, type InsertUser,
     type UpdateTenderRequest,
     type UpdateColumnRequest,
-    type UpdateIntegratorRequest
+    type UpdateIntegratorRequest,
+    type UpdateIntegratorTabRequest
   } from "@shared/schema";
-  import { eq, or, lt } from "drizzle-orm";
+  import { eq, or, lt, asc } from "drizzle-orm";
 
   export interface IStorage {
     // Users
@@ -23,6 +25,12 @@ import { db } from "./db";
     createColumn(column: InsertColumn): Promise<Column>;
     updateColumn(id: number, column: UpdateColumnRequest): Promise<Column>;
     deleteColumn(id: number): Promise<void>;
+
+    // Integrator Tabs
+    getIntegratorTabs(): Promise<IntegratorTab[]>;
+    createIntegratorTab(tab: InsertIntegratorTab): Promise<IntegratorTab>;
+    updateIntegratorTab(id: number, updates: UpdateIntegratorTabRequest): Promise<IntegratorTab>;
+    deleteIntegratorTab(id: number): Promise<void>;
 
     // Integrators
     getIntegrators(): Promise<Integrator[]>;
@@ -60,7 +68,7 @@ import { db } from "./db";
 
     // Columns
     async getColumns(): Promise<Column[]> {
-      return await db.select().from(columns);
+      return await db.select().from(columns).orderBy(asc(columns.order));
     }
     async createColumn(column: InsertColumn): Promise<Column> {
       const [created] = await db.insert(columns).values(column).returning();
@@ -72,6 +80,22 @@ import { db } from "./db";
     }
     async deleteColumn(id: number): Promise<void> {
       await db.delete(columns).where(eq(columns.id, id));
+    }
+
+    // Integrator Tabs
+    async getIntegratorTabs(): Promise<IntegratorTab[]> {
+      return await db.select().from(integratorTabs).orderBy(asc(integratorTabs.order));
+    }
+    async createIntegratorTab(tab: InsertIntegratorTab): Promise<IntegratorTab> {
+      const [created] = await db.insert(integratorTabs).values(tab).returning();
+      return created;
+    }
+    async updateIntegratorTab(id: number, updates: UpdateIntegratorTabRequest): Promise<IntegratorTab> {
+      const [updated] = await db.update(integratorTabs).set(updates).where(eq(integratorTabs.id, id)).returning();
+      return updated;
+    }
+    async deleteIntegratorTab(id: number): Promise<void> {
+      await db.delete(integratorTabs).where(eq(integratorTabs.id, id));
     }
 
     // Integrators

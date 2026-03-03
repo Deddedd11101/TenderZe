@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertTenderSchema, insertIntegratorSchema, insertColumnSchema, tenders, integrators, columns } from './schema';
+import { insertTenderSchema, insertIntegratorSchema, insertColumnSchema, insertIntegratorTabSchema, tenders, integrators, columns, integratorTabs } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -89,6 +89,42 @@ export const api = {
     delete: {
       method: 'DELETE' as const,
       path: '/api/columns/:id' as const,
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+  integratorTabs: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/integrator-tabs' as const,
+      responses: {
+        200: z.array(z.custom<typeof integratorTabs.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/integrator-tabs' as const,
+      input: insertIntegratorTabSchema,
+      responses: {
+        201: z.custom<typeof integratorTabs.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    update: {
+      method: 'PUT' as const,
+      path: '/api/integrator-tabs/:id' as const,
+      input: insertIntegratorTabSchema.partial(),
+      responses: {
+        200: z.custom<typeof integratorTabs.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/integrator-tabs/:id' as const,
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,

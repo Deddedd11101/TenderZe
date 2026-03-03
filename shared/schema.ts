@@ -25,6 +25,14 @@ import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/
     phones: text("phones").array(),
     emails: text("emails").array(),
     websites: text("websites").array(),
+    reaction: text("reaction"), // интересно, отказ, отложено
+    tabId: integer("tab_id"),
+  });
+
+  export const integratorTabs = pgTable("integrator_tabs", {
+    id: serial("id").primaryKey(),
+    title: text("title").notNull(),
+    order: integer("order").notNull(),
   });
 
   export const columns = pgTable("columns", {
@@ -50,7 +58,6 @@ import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/
     requirements: text("requirements"),
     comment: text("comment"),
     isArchived: boolean("is_archived").default(false).notNull(),
-    responsiblePersonId: integer("responsible_person_id").references(() => users.id),
     responsiblePerson: text("responsible_person"),
     contactEmail: text("contact_email"),
     contactPhone: text("contact_phone"),
@@ -63,12 +70,16 @@ import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/
   export const insertIntegratorSchema = createInsertSchema(integrators).omit({ id: true });
   export const insertColumnSchema = createInsertSchema(columns).omit({ id: true });
   export const insertTenderSchema = createInsertSchema(tenders).omit({ id: true });
+  export const insertIntegratorTabSchema = createInsertSchema(integratorTabs).omit({ id: true });
 
   export type User = typeof users.$inferSelect;
   export type InsertUser = z.infer<typeof insertUserSchema>;
 
   export type Integrator = typeof integrators.$inferSelect;
   export type InsertIntegrator = z.infer<typeof insertIntegratorSchema>;
+
+  export type IntegratorTab = typeof integratorTabs.$inferSelect;
+  export type InsertIntegratorTab = z.infer<typeof insertIntegratorTabSchema>;
 
   export type Column = typeof columns.$inferSelect;
   export type InsertColumn = z.infer<typeof insertColumnSchema>;
@@ -79,4 +90,5 @@ import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/
   export type UpdateTenderRequest = Partial<InsertTender>;
   export type UpdateColumnRequest = Partial<InsertColumn>;
   export type UpdateIntegratorRequest = Partial<InsertIntegrator>;
+  export type UpdateIntegratorTabRequest = Partial<InsertIntegratorTab>;
   
