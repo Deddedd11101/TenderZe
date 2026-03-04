@@ -46,9 +46,21 @@ import { db } from "./db";
     deleteTender(id: number): Promise<void>;
     archiveTender(id: number): Promise<Tender>;
     autoArchiveExpired(): Promise<void>;
+    deleteManyIntegrators(ids: number[]): Promise<void>;
+    updateManyIntegratorsTab(ids: number[], tabId: number | null): Promise<void>;
   }
 
   export class DatabaseStorage implements IStorage {
+    // ... (rest of methods)
+    async deleteManyIntegrators(ids: number[]): Promise<void> {
+      if (ids.length === 0) return;
+      await db.delete(integrators).where(inArray(integrators.id, ids));
+    }
+
+    async updateManyIntegratorsTab(ids: number[], tabId: number | null): Promise<void> {
+      if (ids.length === 0) return;
+      await db.update(integrators).set({ tabId }).where(inArray(integrators.id, ids));
+    }
     // Users
     async getUsers(): Promise<User[]> {
       return await db.select().from(users);

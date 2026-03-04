@@ -3,12 +3,63 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { parse } from "csv-parse/sync";
+import * as XLSX from "xlsx";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   // --- Tenders ---
+  app.get("/api/tenders/template", (req, res) => {
+    const ws = XLSX.utils.json_to_sheet([
+      { title: "Тендер 1", company_name: "Компания 1", cost: "1000", due_date: "2024-12-31", description: "Описание" }
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Tenders");
+    const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+    res.setHeader("Content-Disposition", "attachment; filename=tenders_template.xlsx");
+    res.send(buf);
+  });
+
+  app.post("/api/tenders/import", async (req, res) => {
+    try {
+      const { csvData } = req.body;
+      const records = parse(csvData, { columns: true, skip_empty_lines: true });
+      for (const record of records) {
+        await storage.createTender({
+          title: record.title,
+          companyName: record.company_name,
+          cost: record.cost,
+          dueDate: new Date(record.due_date),
+          description: record.description,
+          columnId: 1, // Default to first column
+          order: 0,
+        });
+      }
+      res.json({ message: "Import successful" });
+    } catch (err) {
+      res.status(400).json({ message: "Import failed" });
+    }
+  });
+  
+  // ... (rest of routes)
+  app.delete(api.integrators.delete.path, async (req, res) => {
+    await storage.deleteIntegrator(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/integrators/bulk-delete", async (req, res) => {
+    const { ids } = req.body;
+    await storage.deleteManyIntegrators(ids);
+    res.status(204).end();
+  });
+
+  app.post("/api/integrators/bulk-move", async (req, res) => {
+    const { ids, tabId } = req.body;
+    await storage.updateManyIntegratorsTab(ids, tabId);
+    res.status(200).end();
+  });
   app.get(api.tenders.list.path, async (req, res) => {
     const includeArchived = req.query.archived === 'true';
     const data = await storage.getTenders(includeArchived);

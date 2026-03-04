@@ -185,11 +185,49 @@ export default function Integrators() {
     }
   };
 
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+
+  const handleBulkDelete = async () => {
+    if (confirm(`Удалить ${selectedIds.length} записей?`)) {
+      await apiRequest("POST", "/api/integrators/bulk-delete", { ids: selectedIds });
+      queryClient.invalidateQueries({ queryKey: [api.integrators.list.path] });
+      setSelectedIds([]);
+    }
+  };
+
+  const handleBulkMove = async (tabId: number | null) => {
+    await apiRequest("POST", "/api/integrators/bulk-move", { ids: selectedIds, tabId });
+    queryClient.invalidateQueries({ queryKey: [api.integrators.list.path] });
+    setSelectedIds([]);
+  };
+
+  const toggleSelect = (id: number) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+  };
+
   return (
     <div className="p-8 space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-3xl font-display font-bold text-white">Интеграторы</h2>
         <div className="flex gap-2">
+          {selectedIds.length > 0 && (
+            <div className="flex gap-2 mr-4">
+              <Button variant="destructive" onClick={handleBulkDelete} className="rounded-xl">
+                Удалить ({selectedIds.length})
+              </Button>
+              <div className="relative group">
+                <Button variant="outline" className="border-white/10 text-white rounded-xl">
+                  Переместить
+                </Button>
+                <div className="absolute hidden group-hover:block bg-card border border-white/10 rounded-xl mt-1 z-50 min-w-[150px]">
+                   <button onClick={() => handleBulkMove(null)} className="w-full text-left px-4 py-2 hover:bg-white/5 text-white text-sm">Без вкладки</button>
+                   {tabs.map(t => (
+                     <button key={t.id} onClick={() => handleBulkMove(t.id)} className="w-full text-left px-4 py-2 hover:bg-white/5 text-white text-sm">{t.title}</button>
+                   ))}
+                </div>
+              </div>
+            </div>
+          )}
           <Button onClick={() => openTabDialog()} variant="outline" className="border-white/10 text-white hover:bg-white/5 rounded-xl">
             <Plus className="w-4 h-4 mr-2" />
             Вкладка
@@ -200,6 +238,17 @@ export default function Integrators() {
           </Button>
         </div>
       </div>
+      {/* ... Update TableHeader to include checkbox ... */}
+      <TableHead className="w-10">
+        <Checkbox checked={selectedIds.length === filtered.length && filtered.length > 0} onCheckedChange={(checked) => {
+          if (checked) setSelectedIds(filtered.map(f => f.id));
+          else setSelectedIds([]);
+        }} />
+      </TableHead>
+      {/* ... Update TableRow to include checkbox ... */}
+      <TableCell onClick={(e) => e.stopPropagation()}>
+        <Checkbox checked={selectedIds.includes(item.id)} onCheckedChange={() => toggleSelect(item.id)} />
+      </TableCell>
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
