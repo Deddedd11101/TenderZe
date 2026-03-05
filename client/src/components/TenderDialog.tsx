@@ -60,7 +60,7 @@ export function TenderDialog({ open, onOpenChange, tender, defaultColumnId }: Te
       setIsEditing(!tender); // If no tender, we are creating, so edit mode
       setTitle(tender?.title || "");
       setCompanyName(tender?.companyName || "");
-      setColumnId(tender?.columnId ? tender.columnId.toString() : (defaultColumnId?.toString() || (columns[0]?.id.toString() || "")));
+      setColumnId(tender?.columnId ? tender.columnId.toString() : (defaultColumnId?.toString() || ""));
       setDueDate(tender?.dueDate ? new Date(tender.dueDate) : new Date());
       setDescription(tender?.description || "");
       setSourceUrl(tender?.sourceUrl || "");
@@ -77,7 +77,7 @@ export function TenderDialog({ open, onOpenChange, tender, defaultColumnId }: Te
       setCallComm(tender?.callComm || false);
       setMeetComm(tender?.meetComm || false);
     }
-  }, [open, tender, defaultColumnId, columns]);
+  }, [open, tender, defaultColumnId]);
 
   const handleSave = async () => {
     if (!title.trim() || !dueDate || !columnId) return;

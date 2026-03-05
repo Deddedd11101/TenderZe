@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus, Trash2, Edit2, Search, Eye, Check } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { api } from "@shared/routes";
 
 const REACTIONS = [
   { id: 'интересно', label: 'Интересно', color: 'bg-green-500/20 text-green-500 border-green-500/20' },
@@ -35,6 +37,7 @@ const Linkify = ({ text }: { text?: string | null }) => {
 };
 
 export default function Integrators() {
+  const queryClient = useQueryClient();
   const { data: integrators = [], isLoading } = useIntegrators();
   const { data: tabs = [] } = useIntegratorTabs();
   const createIntegrator = useCreateIntegrator();
@@ -189,16 +192,36 @@ export default function Integrators() {
 
   const handleBulkDelete = async () => {
     if (confirm(`Удалить ${selectedIds.length} записей?`)) {
-      await apiRequest("POST", "/api/integrators/bulk-delete", { ids: selectedIds });
-      queryClient.invalidateQueries({ queryKey: [api.integrators.list.path] });
-      setSelectedIds([]);
+      try {
+        const res = await fetch("/api/integrators/bulk-delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: selectedIds }),
+        });
+        if (res.ok) {
+          queryClient.invalidateQueries({ queryKey: [api.integrators.list.path] });
+          setSelectedIds([]);
+        }
+      } catch (err) {
+        console.error("Error deleting integrators:", err);
+      }
     }
   };
 
   const handleBulkMove = async (tabId: number | null) => {
-    await apiRequest("POST", "/api/integrators/bulk-move", { ids: selectedIds, tabId });
-    queryClient.invalidateQueries({ queryKey: [api.integrators.list.path] });
-    setSelectedIds([]);
+    try {
+      const res = await fetch("/api/integrators/bulk-move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedIds, tabId }),
+      });
+      if (res.ok) {
+        queryClient.invalidateQueries({ queryKey: [api.integrators.list.path] });
+        setSelectedIds([]);
+      }
+    } catch (err) {
+      console.error("Error moving integrators:", err);
+    }
   };
 
   const toggleSelect = (id: number) => {
@@ -238,17 +261,6 @@ export default function Integrators() {
           </Button>
         </div>
       </div>
-      {/* ... Update TableHeader to include checkbox ... */}
-      <TableHead className="w-10">
-        <Checkbox checked={selectedIds.length === filtered.length && filtered.length > 0} onCheckedChange={(checked) => {
-          if (checked) setSelectedIds(filtered.map(f => f.id));
-          else setSelectedIds([]);
-        }} />
-      </TableHead>
-      {/* ... Update TableRow to include checkbox ... */}
-      <TableCell onClick={(e) => e.stopPropagation()}>
-        <Checkbox checked={selectedIds.includes(item.id)} onCheckedChange={() => toggleSelect(item.id)} />
-      </TableCell>
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -286,6 +298,12 @@ export default function Integrators() {
             <Table>
               <TableHeader className="bg-white/5">
                 <TableRow className="border-white/5 hover:bg-transparent">
+                  <TableHead className="w-10">
+                    <Checkbox checked={selectedIds.length === filtered.length && filtered.length > 0} onCheckedChange={(checked) => {
+                      if (checked) setSelectedIds(filtered.map(f => f.id));
+                      else setSelectedIds([]);
+                    }} />
+                  </TableHead>
                   <TableHead className="text-white/70">Компания</TableHead>
                   <TableHead className="text-white/70">Реакция</TableHead>
                   <TableHead className="text-white/70">Коммуникация</TableHead>
@@ -298,8 +316,11 @@ export default function Integrators() {
               </TableHeader>
               <TableBody>
                 {filtered.map((item) => (
-                  <TableRow key={item.id} className="border-white/5 hover:bg-white/5 cursor-pointer" onClick={() => openViewDialog(item)}>
-                    <TableCell className="font-medium text-white">
+                  <TableRow key={item.id} className="border-white/5 hover:bg-white/5 cursor-pointer">
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Checkbox checked={selectedIds.includes(item.id)} onCheckedChange={() => toggleSelect(item.id)} />
+                    </TableCell>
+                    <TableCell className="font-medium text-white" onClick={() => openViewDialog(item)}>
                       <div className="flex flex-col gap-1">
                         <span>{item.company}</span>
                         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
@@ -318,8 +339,8 @@ export default function Integrators() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <div className="flex gap-1">
                         {REACTIONS.map(r => (
                           <Badge 
                             key={r.id} 
@@ -332,7 +353,7 @@ export default function Integrators() {
                         ))}
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-[150px] truncate text-white/70"><Linkify text={item.communication} /></TableCell>
+                    <TableCell className="max-w-[150px] truncate text-white/70" onClick={() => openViewDialog(item)}><Linkify text={item.communication} /></TableCell>
                     <TableCell className="max-w-[150px] truncate text-white/70">{item.projects}</TableCell>
                     <TableCell className="max-w-[150px] truncate text-white/70">{item.clients}</TableCell>
                     <TableCell className="max-w-[150px] truncate text-white/70">{item.experience}</TableCell>

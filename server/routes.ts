@@ -124,6 +124,7 @@ export async function registerRoutes(
       const col = await storage.createColumn(input);
       res.status(201).json(col);
     } catch (err) {
+      console.error("Error creating column:", err);
       if (err instanceof z.ZodError) {
         res.status(400).json({ message: err.errors[0].message });
       } else {
@@ -159,10 +160,12 @@ export async function registerRoutes(
 
   app.post(api.integrators.create.path, async (req, res) => {
     try {
+      console.log("Creating integrator with data:", req.body);
       const input = api.integrators.create.input.parse(req.body);
       const item = await storage.createIntegrator(input);
       res.status(201).json(item);
     } catch (err) {
+      console.error("Error creating integrator:", err);
       if (err instanceof z.ZodError) {
         res.status(400).json({ message: err.errors[0].message });
       } else {
@@ -231,7 +234,9 @@ export async function registerRoutes(
 
   // Auto-archive task
   setInterval(() => {
-    storage.autoArchiveExpired();
+    storage.autoArchiveExpired().catch(err => {
+      console.error("Error in autoArchiveExpired:", err.message);
+    });
   }, 1000 * 60 * 60); // Every hour
 
   return httpServer;
