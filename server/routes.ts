@@ -61,9 +61,18 @@ export async function registerRoutes(
     res.status(200).end();
   });
   app.get(api.tenders.list.path, async (req, res) => {
-    const includeArchived = req.query.archived === 'true';
-    const data = await storage.getTenders(includeArchived);
-    res.json(data);
+    try {
+      const search = req.query.search as string | undefined;
+      const includeArchived = req.query.archived === 'true';
+      
+      const data = await storage.getTenders({
+        includeArchived,
+        search,
+      });
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ message: "Internal Server Error" });
+    }
   });
   
   app.post(api.tenders.create.path, async (req, res) => {

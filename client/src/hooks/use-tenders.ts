@@ -3,17 +3,23 @@
   import { api, buildUrl } from "@shared/routes";
   import type { InsertTender } from "@shared/schema";
 
-  export function useTenders(archived = false) {
-    const path = archived ? `${api.tenders.list.path}?archived=true` : api.tenders.list.path;
-    return useQuery({
-      queryKey: [api.tenders.list.path, archived],
-      queryFn: async () => {
-        const res = await fetch(path);
-        if (!res.ok) throw new Error("Failed to fetch tenders");
-        return res.json();
-      },
-    });
-  }
+  export function useTenders(options?: { archived?: boolean; search?: string }) {
+  const params = new URLSearchParams();
+  
+  if (options?.archived) params.append('archived', 'true');
+  if (options?.search) params.append('search', options.search);
+  
+  const path = params.toString() ? `${api.tenders.list.path}?${params}` : api.tenders.list.path;
+  
+  return useQuery({
+    queryKey: [api.tenders.list.path, options],
+    queryFn: async () => {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error("Failed to fetch tenders");
+      return res.json();
+    },
+  });
+}
 
   export function useCreateTender() {
     const queryClient = useQueryClient();

@@ -12,7 +12,7 @@ import {
   type UpdateIntegratorRequest,
   type UpdateIntegratorTabRequest
 } from "@shared/schema";
-import { eq, or, lt, asc, inArray } from "drizzle-orm";
+import { eq, or, lt, asc, inArray, and, like, lte } from "drizzle-orm";
 
 export type { IStorage };
 
@@ -123,12 +123,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Tenders
-  async getTenders(includeArchived = false): Promise<Tender[]> {
+  async getTenders(options?: {
+    includeArchived?: boolean;
+    search?: string;
+  }): Promise<Tender[]> {
     if (!db) throw new Error("Database not available");
-    if (includeArchived) {
+    
+    const conditions: any[] = [];
+    
+    // Filter archived
+    if (!options?.includeArchived) {
+      conditions.push(eq(tenders.isArchived, false));
+    } else {
+      conditions.push(eq(tenders.isArchived, true));
+    }
+    
+    // Filter by search text
+    if (options?.search) {
+      const searchPattern = `%${options.search}%`;
+      conditions.push(
+        or(
+          like(tenders.title, searchPattern),
+          like(tenders.companyName, searchPattern),
+          like(tenders.responsiblePerson || '', searchPattern)
+        )
+      );
+    }
+    
+    if (conditions.length === 0) {
       return await db.select().from(tenders);
     }
-    return await db.select().from(tenders).where(eq(tenders.isArchived, false));
+    
+    return await db.select().from(tenders).where(and(...conditions));
   }
 
   async getTender(id: number): Promise<Tender | undefined> {

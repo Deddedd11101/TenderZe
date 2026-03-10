@@ -9,9 +9,15 @@ import { useColumns } from "../hooks/use-columns";
 import { useTenders, useUpdateTender } from "../hooks/use-tenders";
 import type { Tender, Column } from "@shared/schema";
 
-export function KanbanBoard() {
+interface KanbanBoardProps {
+  search?: string;
+}
+
+export function KanbanBoard({ search }: KanbanBoardProps) {
   const { data: columnsData = [] } = useColumns();
-  const { data: tendersData } = useTenders();
+  const { data: tendersData } = useTenders({ 
+    search 
+  });
   const updateTender = useUpdateTender();
 
   // Sort columns by order

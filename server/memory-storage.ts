@@ -36,7 +36,11 @@ export interface IStorage {
   deleteIntegrator(id: number): Promise<void>;
 
   // Tenders
-  getTenders(includeArchived?: boolean): Promise<Tender[]>;
+  getTenders(options?: {
+    includeArchived?: boolean;
+    search?: string;
+    maxDaysUntilDue?: number;
+  }): Promise<Tender[]>;
   getTender(id: number): Promise<Tender | undefined>;
   createTender(tender: InsertTender): Promise<Tender>;
   updateTender(id: number, tender: UpdateTenderRequest): Promise<Tender>;
@@ -220,12 +224,30 @@ export class MemoryStorage implements IStorage {
   }
 
   // Tenders
-  async getTenders(includeArchived = false): Promise<Tender[]> {
-    const tenders = Array.from(this.tenders.values());
-    if (includeArchived) {
-      return tenders.filter(t => t.isArchived);
+  async getTenders(options?: {
+    includeArchived?: boolean;
+    search?: string;
+  }): Promise<Tender[]> {
+    let tenders = Array.from(this.tenders.values());
+    
+    // Filter archived
+    if (!options?.includeArchived) {
+      tenders = tenders.filter(t => !t.isArchived);
+    } else {
+      tenders = tenders.filter(t => t.isArchived);
     }
-    return tenders.filter(t => !t.isArchived);
+    
+    // Filter by search text
+    if (options?.search) {
+      const search = options.search.toLowerCase();
+      tenders = tenders.filter(t => 
+        t.title.toLowerCase().includes(search) ||
+        t.companyName.toLowerCase().includes(search) ||
+        (t.responsiblePerson?.toLowerCase().includes(search) ?? false)
+      );
+    }
+    
+    return tenders;
   }
 
   async getTender(id: number): Promise<Tender | undefined> {

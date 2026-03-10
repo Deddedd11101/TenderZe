@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, Archive, LayoutGrid, List, Download, Upload, Edit2, Trash2, Eye, ArchiveRestore } from "lucide-react";
 import { useState, useRef } from "react";
 import { TenderDialog } from "../components/TenderDialog";
+import { TenderSearch } from "../components/TenderSearch";
 import { useTenders, useUpdateTender, useDeleteTender, useArchiveTender } from "../hooks/use-tenders";
 import { useColumns } from "../hooks/use-columns";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,9 +17,13 @@ export default function Board() {
   const [tenderDialogOpen, setTenderDialogOpen] = useState(false);
   const [activeTender, setActiveTender] = useState<any>(null);
   const [showArchive, setShowArchive] = useState(false);
+  const [searchText, setSearchText] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const { data: tenders = [] } = useTenders(showArchive);
+  const { data: tenders = [] } = useTenders({
+    archived: showArchive,
+    search: searchText || undefined,
+  });
   const { data: columns = [] } = useColumns();
   const deleteTender = useDeleteTender();
   const archiveTender = useArchiveTender();
@@ -175,7 +180,15 @@ export default function Board() {
       </div>
 
       <div className="flex justify-between items-center">
-        <div className="flex gap-4 items-center">
+        <div className="flex gap-6 items-center flex-1">
+          {!showArchive && (
+            <TenderSearch 
+              onSearch={(search) => {
+                setSearchText(search);
+              }}
+            />
+          )}
+
           {!showArchive && (
             <div className="relative group">
               <Button 
@@ -263,7 +276,7 @@ export default function Board() {
       </div>
 
       <div className="flex-1">
-        {showArchive ? renderTableView() : (viewMode === 'kanban' ? <KanbanBoard /> : renderTableView())}
+        {showArchive ? renderTableView() : (viewMode === 'kanban' ? <KanbanBoard search={searchText} /> : renderTableView())}
       </div>
 
       <TenderDialog 
